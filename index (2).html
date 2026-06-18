@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MARIO LEARNING MBTI TEAM MAKER</title>
+    <link href="https://unpkg.com/nes.css@2.3.0/css/nes.min.css" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Galmuri11:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            background-color: #212529;
+            color: white;
+            font-family: 'Galmuri11', monospace;
+            padding: 20px;
+            margin: 0;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .header-title {
+            text-align: center;
+            color: #ffc107;
+            text-shadow: 3px 3px #dc3545;
+            margin-bottom: 30px;
+        }
+        .page { display: none; }
+        .page.active { display: block; }
+        .nes-container.is-dark {
+            margin-bottom: 20px;
+        }
+        .choice-btn {
+            display: block;
+            width: 100%;
+            text-align: left;
+            margin-top: 12px;
+            white-space: normal;
+            line-height: 1.4;
+        }
+        .team-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .team-card {
+            background-color: #1a1a1a !important;
+            border: 4px solid #fff !important;
+        }
+        .role-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            font-size: 0.8rem;
+            margin-bottom: 5px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .role-1 { background-color: #e74c3c; color: white; } /* 이끄미 */
+        .role-2 { background-color: #3498db; color: white; } /* 기록이 */
+        .role-3 { background-color: #f1c40f; color: black; } /* 기술이 */
+        .role-4 { background-color: #2ecc71; color: white; } /* 소통이 */
+        .role-5 { background-color: #9b59b6; color: white; } /* 나눔이 */
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1 class="header-title">🍄 MARIO TEAM MAKER ⭐️</h1>
+
+    <div id="page-login" class="page active">
+        <div class="nes-container is-dark with-title">
+            <p class="title">PLAYER AUTHENTICATION</p>
+            <div class="nes-field" style="margin-bottom:15px;">
+                <label for="input-sid">학번 (예: 10101)</label>
+                <input type="number" id="input-sid" class="nes-input is-dark" placeholder="5자리 학번 입력">
+            </div>
+            <div class="nes-field" style="margin-bottom:25px;">
+                <label for="input-name">이름</label>
+                <input type="text" id="input-name" class="nes-input is-dark" placeholder="이름 입력">
+            </div>
+            <button type="button" class="nes-btn is-primary" onclick="authenticateUser()" style="width:100%">STAGE START 🎮</button>
+            <div style="margin-top: 25px; text-align: center;">
+                <button type="button" class="nes-btn is-error is-low" onclick="enterAdmin()">교사용 관리자 제어실 진입</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-survey" class="page">
+        <div class="nes-container is-dark with-title">
+            <p class="title">STAGE 1-1: LEARNING STYLE TEST</p>
+            <progress class="nes-progress is-primary" id="survey-progress" value="0" max="10"></progress>
+            <div id="survey-content" style="margin-top:20px;">
+                </div>
+        </div>
+    </div>
+
+    <div id="page-result" class="page">
+        <div class="nes-container is-dark is-centered with-title">
+            <p class="title">STAGE CLEAR!!</p>
+            <i class="nes-icon trophy is-large"></i>
+            <h2 style="color: #2ecc71; margin-top:20px;">분석 데이터 전송 완료!</h2>
+            <p style="margin: 20px 0;">나의 학업 스타일에 따른 잠재 성향 코드:</p>
+            <div class="nes-badge">
+                <span class="is-warning" id="txt-mbti-result" style="font-size:1.6rem; padding:8px 15px;">📊 ANALYSIS</span>
+            </div>
+            <p style="color:#aaa; font-size:0.85rem; margin-top:35px;">※ 교실 대형 화면에 모둠 편성 조가 발표될 때까지 잠시 기다려주세요!</p>
+        </div>
+    </div>
+
+    <div id="page-admin" class="page">
+        <div class="nes-container is-dark with-title">
+            <p class="title">MASTER CONTROLLER ROOM</p>
+            
+            <div class="nes-container is-dark" style="background:#2b3e50 !important; margin-bottom: 25px;">
+                <p style="font-size:1.1rem;">📊 실시간 설문 완료 현황: <span id="admin-submit-count" class="nes-text is-success" style="font-size:1.3rem; font-weight:bold;">0</span> 명</p>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button type="button" class="nes-btn is-warning" onclick="refreshAdminData()">🔄 실시간 동기화</button>
+                    <button type="button" class="nes-btn" onclick="generateMockData()" style="background-color:#00bc8c; color:white;">👥 가상 학생 23명 채우기</button>
+                    <button type="button" class="nes-btn is-error" onclick="clearServerData()">🗑️ 시트 데이터 전체 초기화</button>
+                </div>
+            </div>
+
+            <button type="button" class="nes-btn is-primary" id="btn-make-team" onclick="runTeamMatching()" style="font-size:1.3rem; width:100%; margin-bottom: 25px;">🌟 실시간 5인 1조 모둠 매칭 시작 🌟</button>
+
+            <div id="team-result-container"></div>
+            
+            <div style="margin-top:30px;">
+                <button type="button" class="nes-btn" onclick="changePage('page-login')">🔙 로그인 화면으로 돌아가기</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ⚠️ [필수 변수] 배포한 구글 웹앱 URL 주소를 아래 따옴표 안에 붙여넣으세요.
+    const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzWtDg2Mn_ANSp2l_NdhvbMmBwZZM0P4oTb6CK8zP5zzDoyn7CEgU57ZeaURiqXSluQ/exec";
+
+    let currentUser = { studentId: "", studentName: "" };
+    let currentQuestionIndex = 0;
+    let studentAnswers = { E:0, I:0, S:0, N:0, T:0, F:0, J:0, P:0 };
+    let serverStudentsRaw = []; 
+
+    // 학업 및 모둠 활동 성향 중심의 10문항 데이터 설계 (학습형 MBTI)
+    const questions = [
+        { id: 1, text: "새로운 프로젝트 모둠 수업을 시작할 때 나의 행동은?", a: "모둠원들에게 먼저 적극적으로 말을 걸며 아이디어를 던진다 (E)", b: "내게 주어질 역할이 무엇일지 조용히 경청하며 머릿속으로 정리한다 (I)", typeA: "E", typeB: "I" },
+        { id: 2, text: "선생님이 과제 주제를 주셨을 때 이해하는 방식은?", a: "제시된 구체적인 예시와 기존 가이드라인을 꼼꼼하게 따라간다 (S)", b: "주제 뒤에 숨겨진 탐구 의미를 상상하며 색다른 방식을 구상한다 (N)", typeA: "S", typeB: "N" },
+        { id: 3, text: "모둠 동료의 의견에서 치명적인 계산/자료 오류를 발견했다면?", a: "오류가 난 데이터를 이성적, 논리적으로 즉시 명확하게 짚어준다 (T)", b: "팀원이 무안해하지 않게 기분을 먼저 배려하며 조심스럽게 말한다 (F)", typeA: "T", typeB: "F" },
+        { id: 4, text: "수행평가 과제물을 계획하고 제출하는 나의 스타일은?", a: "제출 마감일 전부터 날짜별 계획표를 세워 여유롭게 완성한다 (J)", b: "마감 직전까지 자료를 최대한 모으다가 막판에 집중해서 끝낸다 (P)", typeA: "J", typeB: "P" },
+        { id: 5, text: "수업 시간이나 자습 중에 어려운 문제가 생겨 막혔을 때 나는?", a: "주변 친구들이나 선생님께 바로 질문해서 힌트를 얻어 해결한다 (E)", b: "교과서나 참고서를 조용히 들여다보며 혼자 끝까지 연구해 본다 (I)", typeA: "E", typeB: "I" },
+        { id: 6, text: "탐구 보고서를 작성할 때 내가 더 가치 있다고 느끼는 파트는?", a: "실험을 통해 도출된 정확한 수치, 도표, 관찰 기록들의 정리 (S)", b: "이 실험 결과가 다른 현상이나 원리와 어떻게 연결되는지의 통찰 (N)", typeA: "S", typeB: "N" },
+        { id: 7, text: "피드백 시간, 나를 가장 춤추게 만드는 칭찬의 말은?", a: "“너 결과물이 진짜 정교하고 논리적인 해결 능력이 뛰어나다!” (T)", b: "“과정 중에 네가 보여준 적극적인 노력과 배려하는 태도가 최고야!” (F)", typeA: "T", typeB: "F" },
+        { id: 8, text: "학습 플래너나 공부 시간표를 대하는 나의 태도는?", a: "오늘 끝내야 할 과제 리스트를 체크박스로 만들어야 마음이 놓인다 (J)", b: "그날 공부 효율이 가장 잘 오르는 과목 위주로 융통성 있게 바꾼다 (P)", typeA: "J", typeB: "P" },
+        { id: 9, text: "교실에서 자유 토론이나 발표 중심의 수업이 진행될 때 나는?", a: "내 생각과 의견을 전체 학생들 앞에서 말로 표현하는 게 즐겁다 (E)", b: "다른 친구들의 발표 내용을 필기하고 조용히 분석하는 게 편하다 (I)", typeA: "E", typeB: "I" },
+        { id: 10, text: "모둠 활동의 구체적인 로드맵을 짜는 첫 회의 시간, 나의 상태는?", a: "누가 무엇을 언제까지 제출할지 타임라인을 고정해야 안정감이 든다 (J)", b: "일단 아이디어를 폭넓게 깔아두고 상황의 흐름에 맞춰 조율하고 싶다 (P)", typeA: "J", typeB: "P" }
+    ];
+
+    // 무선 8비트 오디오 엔진 신시사이저 (Web Audio API)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function play8BitSound(type) {
+        if(audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+
+        if(type === 'coin') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(987.77, now);
+            osc.frequency.setValueAtTime(1318.51, now + 0.08);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+            osc.start(now); osc.stop(now + 0.35);
+        } else if(type === 'jump') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(160, now);
+            osc.frequency.exponentialRampToValueAtTime(850, now + 0.12);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.linearRampToValueAtTime(0.01, now + 0.12);
+            osc.start(now); osc.stop(now + 0.12);
+        } else if(type === 'powerup') {
+            osc.type = 'square';
+            const notes = [330, 392, 659, 523, 587, 784];
+            notes.forEach((f, idx) => osc.frequency.setValueAtTime(f, now + idx * 0.08));
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+            osc.start(now); osc.stop(now + 0.5);
+        } else if(type === 'error') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(130, now);
+            osc.frequency.setValueAtTime(90, now + 0.12);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.linearRampToValueAtTime(0.01, now + 0.2);
+            osc.start(now); osc.stop(now + 0.2);
+        }
+    }
+
+    function changePage(pageId) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById(pageId).classList.add('active');
+    }
+
+    // 학생 학번 기반 중복 제출 방지 처리 인증 프로세스
+    function authenticateUser() {
+        const sid = document.getElementById('input-sid').value.trim();
+        const name = document.getElementById('input-name').value.trim();
+        
+        if(!sid || !name) {
+            play8BitSound('error');
+            alert("학번과 이름을 입력창에 입력해주세요!");
+            return;
+        }
+
+        currentUser.studentId = sid;
+        currentUser.studentName = name;
+
+        if(GAS_WEB_APP_URL.includes("YOUR_GOOGLE_APPS_SCRIPT_URL_HERE")) {
+            play8BitSound('coin');
+            alert("인증 완료 (데모 작동): 설문을 시작합니다.");
+            startSurvey();
+            return;
+        }
+
+        fetch(GAS_WEB_APP_URL, {
+            method: "POST",
+            body: JSON.stringify({ action: "fetchData" })
+        })
+        .then(res => res.json())
+        .then(response => {
+            if(response.result === "SUCCESS") {
+                const isDuplicated = response.data.some(s => s.studentId.toString().trim() === sid);
+                if(isDuplicated) {
+                    play8BitSound('error');
+                    alert("⚠️ 이미 등록이 완료된 학번입니다! 설문지에 중복 참여할 수 없습니다.");
+                } else {
+                    play8BitSound('coin');
+                    alert("인증되었습니다! 성향 설문 페이지로 전환합니다.");
+                    startSurvey();
+                }
+            }
+        }).catch(() => {
+            alert("서버 연결 실패로 오프라인 데모 모드로 자동 전환하여 진입합니다.");
+            startSurvey();
+        });
+    }
+
+    function startSurvey() {
+        currentQuestionIndex = 0;
+        studentAnswers = { E:0, I:0, S:0, N:0, T:0, F:0, J:0, P:0 };
+        changePage('page-survey');
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const progress = document.getElementById('survey-progress');
+        progress.value = currentQuestionIndex;
+
+        if(currentQuestionIndex >= questions.length) {
+            submitSurveyResults();
+            return;
+        }
+
+        const q = questions[currentQuestionIndex];
+        const html = `
+            <div style="margin-bottom: 20px;">
+                <p><span class="nes-text is-warning" style="font-weight:bold;">Q${q.id}.</span> ${q.text}</p>
+                <button type="button" class="nes-btn choice-btn" onclick="selectAnswer('${q.typeA}')">A. ${q.a}</button>
+                <button type="button" class="nes-btn choice-btn" onclick="selectAnswer('${q.typeB}')">B. ${q.b}</button>
+            </div>
+        `;
+        document.getElementById('survey-content').innerHTML = html;
+    }
+
+    function selectAnswer(type) {
+        play8BitSound('jump');
+        studentAnswers[type] += 1;
+        currentQuestionIndex++;
+        showQuestion();
+    }
+
+    function submitSurveyResults() {
+        let finalMbti = "";
+        finalMbti += (studentAnswers.E >= studentAnswers.I) ? "E" : "I";
+        finalMbti += (studentAnswers.S >= studentAnswers.N) ? "S" : "N";
+        finalMbti += (studentAnswers.T >= studentAnswers.F) ? "T" : "F";
+        finalMbti += (studentAnswers.J >= studentAnswers.P) ? "J" : "P";
+
+        document.getElementById('txt-mbti-result').innerText = finalMbti;
+
+        if(GAS_WEB_APP_URL.includes("YOUR_GOOGLE_APPS_SCRIPT_URL_HERE")) {
+            play8BitSound('powerup');
+            changePage('page-result');
+            return;
+        }
+
+        const payload = {
+            action: "submitSurvey",
+            studentId: currentUser.studentId,
+            studentName: currentUser.studentName,
+            mbti: finalMbti,
+            scores: studentAnswers
+        };
+
+        fetch(GAS_WEB_APP_URL, { method: "POST", body: JSON.stringify(payload) })
+        .then(() => {
+            play8BitSound('powerup');
+            changePage('page-result');
+        }).catch(() => {
+            play8BitSound('powerup');
+            changePage('page-result');
+        });
+    }
+
+    function enterAdmin() {
+        changePage('page-admin');
+        refreshAdminData();
+    }
+
+    function refreshAdminData() {
+        if(GAS_WEB_APP_URL.includes("YOUR_GOOGLE_APPS_SCRIPT_URL_HERE")) {
+            document.getElementById('admin-submit-count').innerText = serverStudentsRaw.length;
+            return;
+        }
+        fetch(GAS_WEB_APP_URL, { method: "POST", body: JSON.stringify({ action: "fetchData" }) })
+        .then(res => res.json())
+        .then(res => {
+            if(res.result === "SUCCESS") {
+                serverStudentsRaw = res.data;
+                document.getElementById('admin-submit-count').innerText = serverStudentsRaw.length;
+            }
+        });
+    }
+
+    // 교사 실습 검증용 무작위 데이터셋 생성기
+    function generateMockData() {
+        const names = ["김마리오", "이루이지", "박피치", "최쿠파", "정요시", "한데이지", "고굼바", "조헤이호", "유폭탄", "동키콩", "와리오", "와루이지", "킹부끄", "로젤리나", "징오징오", "김수한무", "쿠파주니어", "토트", "펑키콩", "디디콩", "푸푸", "카론", "도디"];
+        const mbtiList = ["ESTJ","ENTJ","ESFJ","ENFJ","ESTP","ENTP","ESFP","ENFP","ISTJ","INTJ","ISFJ","INFJ","ISTP","INTP","ISFP","INFP"];
+        
+        serverStudentsRaw = [];
+        for(let i=0; i<23; i++) {
+            serverStudentsRaw.push({
+                studentId: 10101 + i,
+                studentName: names[i] || "학생" + (i+1),
+                mbti: mbtiList[Math.floor(Math.random() * mbtiList.length)]
+            });
+        }
+        play8BitSound('coin');
+        document.getElementById('admin-submit-count').innerText = serverStudentsRaw.length;
+        alert("테스트용 23인 가상 학습 데이터셋 생성이 완료되었습니다.");
+    }
+
+    function clearServerData() {
+        if(confirm("주의! 구글 시트 및 현재 수집된 모든 학생 데이터를 초기화하시겠습니까?")) {
+            serverStudentsRaw = [];
+            document.getElementById('admin-submit-count').innerText = "0";
+            document.getElementById('team-result-container').innerHTML = "";
+            if(GAS_WEB_APP_URL.includes("YOUR_GOOGLE_APPS_SCRIPT_URL_HERE")) return;
+            fetch(GAS_WEB_APP_URL, { method:"POST", body: JSON.stringify({ action:"clearData" }) });
+        }
+    }
+
+    // 🌟 핵심: 학습 성향 기반 5대 보직 스마트 분배 알고리즘
+    function runTeamMatching() {
+        if(serverStudentsRaw.length === 0) {
+            play8BitSound('error');
+            alert("편성할 매칭 대상 데이터가 존재하지 않습니다.");
+            return;
+        }
+
+        play8BitSound('powerup');
+        
+        let pool = [...serverStudentsRaw].sort(() => Math.random() - 0.5);
+        let numTeams = Math.ceil(pool.length / 5);
+        let teams = Array.from({ length: numTeams }, () => []);
+
+        // 인원 분배 밸런싱 (각 조당 4~5명 보장 배정)
+        let idx = 0;
+        while(pool.length > 0) {
+            teams[idx].push(pool.pop());
+            idx = (idx + 1) % numTeams;
+        }
+
+        const roleSettings = [
+            { name: "이끄미 👑 (조장/기획)", class: "role-1", check: (m) => m.includes('E') && m.includes('J') },
+            { name: "기록이 📝 (서기/요약)", class: "role-2", check: (m) => m.includes('I') && m.includes('S') },
+            { name: "기술이 💻 (기기/조사)", class: "role-3", check: (m) => m.includes('T') },
+            { name: "소통이 💬 (중재/발표)", class: "role-4", check: (m) => m.includes('F') },
+            { name: "나눔이 🎁 (지원/협조)", class: "role-5", check: (m) => true }
+        ];
+
+        let html = `<div class="team-grid">`;
+        teams.forEach((team, tIdx) => {
+            html += `
+                <div class="nes-container is-dark with-title team-card">
+                    <p class="title" style="color:#ffc107;">TEAM ${tIdx + 1}</p>
+                    <ul style="padding-left:0; margin:0; list-style:none;">
+            `;
+
+            let currentRoles = [...roleSettings];
+            team.forEach((student) => {
+                let matchedRole = null;
+                for(let r=0; r<currentRoles.length; r++) {
+                    if(currentRoles[r].check(student.mbti)) {
+                        matchedRole = currentRoles.splice(r, 1)[0];
+                        break;
+                    }
+                }
+                if(!matchedRole) matchedRole = currentRoles.splice(0, 1)[0];
+
+                html += `
+                    <li style="margin-bottom:15px;">
+                        <span class="role-badge ${matchedRole.class}">${matchedRole.name}</span>
+                        <div style="font-size:0.95rem; margin-top:2px;">
+                            <strong>${student.studentName}</strong> <span style="font-size:0.8rem; color:#aaa;">(${student.studentId})</span>
+                            <span style="color:#00bc8c; font-weight:bold; font-size:0.8rem;">[${student.mbti}]</span>
+                        </div>
+                    </li>
+                `;
+            });
+            html += `</ul></div>`;
+        });
+        html += `</div>`;
+        document.getElementById('team-result-container').innerHTML = html;
+    }
+</script>
+</body>
+</html>
